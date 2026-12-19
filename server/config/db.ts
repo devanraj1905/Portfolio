@@ -3,6 +3,11 @@ import mongoose from 'mongoose';
 let mongoConnected = false;
 
 export async function connectDatabase(): Promise<boolean> {
+  if (mongoose.connection.readyState === 1) {
+    mongoConnected = true;
+    return true;
+  }
+
   const uri = process.env.MONGODB_URI?.trim();
 
   if (!uri) {

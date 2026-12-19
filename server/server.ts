@@ -1,6 +1,6 @@
 import cors from 'cors';
 import dotenv from 'dotenv';
-import express from 'express';
+import express, { type Express } from 'express';
 import { connectDatabase } from './config/db.ts';
 import { errorHandler, notFoundHandler } from './middleware/errorMiddleware.ts';
 import contactRoutes from './routes/contactRoutes.ts';
@@ -8,9 +8,8 @@ import visitRoutes from './routes/visitRoutes.ts';
 
 dotenv.config();
 
-async function startServer(): Promise<void> {
+export function createApp(): Express {
   const app = express();
-  const port = Number(process.env.PORT) || 3000;
 
   app.set('trust proxy', 1);
   app.disable('x-powered-by');
@@ -22,13 +21,16 @@ async function startServer(): Promise<void> {
     next();
   });
 
-  // CORS configuration supporting configured origins + standalone Vite dev origin
   const allowedOrigins = (process.env.CORS_ORIGIN || '')
     .split(',')
     .map((origin) => origin.trim())
     .filter(Boolean);
 
-  const defaultDevOrigins = ['http://localhost:5173', 'http://127.0.0.1:5173'];
+  const defaultOrigins = [
+    'http://localhost:5173',
+    'http://127.0.0.1:5173',
+    'https://client-flax-nine-63.vercel.app',
+  ];
 
   app.use(
     cors({
@@ -40,7 +42,7 @@ async function startServer(): Promise<void> {
         if (
           allowedOrigins.length === 0 ||
           allowedOrigins.includes(origin) ||
-          defaultDevOrigins.includes(origin)
+          defaultOrigins.includes(origin)
         ) {
           callback(null, true);
           return;
@@ -58,7 +60,10 @@ async function startServer(): Promise<void> {
 
   app.use(express.json({ limit: '16kb' }));
 
-  await connectDatabase();
+  app.use(async (_req, _res, next) => {
+    await connectDatabase();
+    next();
+  });
 
   app.get('/', (_req, res) => {
     res.json({ status: 'ok', service: 'portfolio-server' });
@@ -70,12 +75,23 @@ async function startServer(): Promise<void> {
   app.use(notFoundHandler);
   app.use(errorHandler);
 
+  return app;
+}
+
+async function startServer(): Promise<void> {
+  const app = createApp();
+  const port = Number(process.env.PORT) || 3000;
+
+  await connectDatabase();
+
   app.listen(port, '0.0.0.0', () => {
     console.info(`Portfolio backend server listening on http://localhost:${port}`);
   });
 }
 
-startServer().catch((error) => {
-  console.error('Failed to start server:', error);
-  process.exit(1);
-});
+if (!process.env.VERCEL) {
+  startServer().catch((error) => {
+    console.error('Failed to start server:', error);
+    process.exit(1);
+  });
+}
