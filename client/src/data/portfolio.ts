@@ -39,7 +39,7 @@ export const PORTFOLIO_PROFILE = {
   heroIntro:
     "Hi, I'm Devarajan M. I build responsive and scalable web applications using React, Node.js, Express, and MongoDB. I enjoy solving real-world problems and turning ideas into functional digital products.",
   photoUrl: '/assets/images/profile.png',
-  resumeUrl: '/assets/docs/Devarajan_M_Resume.pdf',
+  resumeUrl: '/assets/docs/Devarajan_M_Resume.pdf?v=20261222',
   resumeDownloadName: 'Devarajan_M_Resume.pdf',
   email: 'devanraj167@gmail.com',
   phoneDisplay: '+91 96298 87503',
